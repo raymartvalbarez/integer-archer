@@ -194,8 +194,19 @@
   function blankProgress() {
     return { attemptsUsed: 0, bestTotal: 0, bestLevel: 0, attemptScores: [] };
   }
-  function keyOf(p) {
+  // Dec 8 override: learners listed here get ONE fresh try in a separate Dec-8 score slot
+  // (key suffix -d1208, own phone-storage key). Their earlier Nov 25 record is never edited or deleted.
+  // After they play the Dec 8 try, the 1-try rule applies again to that slot. Everyone else is unchanged.
+  const DEC8_RETRY = ['jeronrazzcantera-g12'];
+  const DEC8_SLOT = 'd1208';
+  function baseKeyOf(p) {
     return norm(p.name) + '-g' + String(p.grade).replace(/\D/g, '');
+  }
+  function slotFor(p) {
+    return DEC8_RETRY.indexOf(baseKeyOf(p)) >= 0 ? DEC8_SLOT : '';
+  }
+  function keyOf(p) {
+    return baseKeyOf(p) + (p && p.slot === DEC8_SLOT ? '-' + DEC8_SLOT : '');
   }
   function norm(s) {
     return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 48) || 'anon';
@@ -429,6 +440,7 @@ async function submitRecord(entry) {
         date: SESSION_ISO,
         admDate: SESSION_DATE,
         session: SESSION_KEY,
+        slot: player.slot || undefined,
       });
     }
     if (hasPending()) flushPending();
@@ -1037,6 +1049,7 @@ async function submitRecord(entry) {
         date: SESSION_ISO,
         admDate: SESSION_DATE,
         session: SESSION_KEY,
+        slot: player.slot || undefined,
     };
     $('sum-sync').textContent = 'Saving best score…';
     setPending(entry);
@@ -2078,6 +2091,7 @@ async function submitRecord(entry) {
     });
     if (!ok) { alert('Name not on the class list.'); return; }
     player = { name: name, grade: grade, section: section };
+    if (slotFor(player)) player.slot = slotFor(player);
     localStorage.setItem('ia-name', name);
     localStorage.setItem('ia-grade', grade);
     localStorage.setItem('ia-section', section);
